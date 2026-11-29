@@ -42,8 +42,8 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock Text="Seus add-ons" FontSize="25" FontWeight="SemiBold" Margin="0,0,0,16" />
-                    <TextBlock Grid.Row="1" Text="Cole a URL do manifesto do add-on Stremio. O app não instala código executável de terceiros." TextWrapping="Wrap" Foreground="#AAB5CA" FontSize="14" Margin="0,0,0,12" />
-                    <TextBox x:Name="ManifestUrlBox" Grid.Row="2" PlaceholderText="https://exemplo.org/manifest.json" MinHeight="52" FontSize="15" />
+                    <TextBlock Grid.Row="1" Text="Use somente um manifesto de um Stremio Addon. Plugins marcados como Nuvio Only não funcionam neste port porque exigem o motor original do Nuvio." TextWrapping="Wrap" Foreground="#AAB5CA" FontSize="14" Margin="0,0,0,12" />
+                    <TextBox x:Name="ManifestUrlBox" Grid.Row="2" PlaceholderText="URL terminada em manifest.json" MinHeight="52" FontSize="15" />
                     <ListView x:Name="AddonList" Grid.Row="3" Margin="0,12,0,12" SelectionMode="Single" IsItemClickEnabled="False">
                         <ListView.ItemTemplate>
                             <DataTemplate>
@@ -55,7 +55,7 @@
                         </ListView.ItemTemplate>
                     </ListView>
                     <StackPanel Grid.Row="4" Spacing="8">
-                        <Button Content="Adicionar manifesto" Click="AddAddon_Click" MinHeight="52" HorizontalAlignment="Stretch" />
+                        <Button Content="Adicionar e carregar catálogo" Click="AddAddon_Click" MinHeight="52" HorizontalAlignment="Stretch" />
                         <Button Content="Remover selecionado" Click="RemoveAddon_Click" MinHeight="48" HorizontalAlignment="Stretch" />
                         <Button Content="Abrir diretório comunitário" Click="OpenAddonLibrary_Click" MinHeight="44" HorizontalAlignment="Stretch" />
                     </StackPanel>
@@ -114,6 +114,6 @@
                 </Grid>
             </Grid>
         </Grid>
-        <TextBlock Grid.Row="2" Text="Fontes configuradas pelo usuário. Use somente serviços e add-ons que você tem autorização para acessar. Legendas dependem do stream/add-on e ainda precisam de validação no Xbox." FontSize="12" Foreground="#8996AE" TextWrapping="Wrap" Margin="0,18,0,0" />
+        <TextBlock Grid.Row="2" Text="Para filmes e séries, adicione um Stremio Addon que declare catálogos. Plugins Nuvio Only e add-ons que fornecem apenas streams não criam a lista de títulos. Use somente serviços que você tem autorização para acessar." FontSize="12" Foreground="#8996AE" TextWrapping="Wrap" Margin="0,18,0,0" />
     </Grid>
 </Page>

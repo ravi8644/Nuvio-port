@@ -47,9 +47,12 @@ namespace NuvioXbox
                         await LoadAddonAsync(value.GetString(), false);
                 }
                 if (_addons.Count == 0)
-                    StatusText.Text = "Adicione um manifesto Stremio. A lista começa vazia para você escolher suas próprias fontes.";
+                    StatusText.Text = "Adicione um manifesto de Stremio Addon. Plugins Nuvio Only não são compatíveis com este port.";
                 else
+                {
                     StatusText.Text = "Add-ons carregados. Escolha Filmes ou Séries para consultar os catálogos.";
+                    RefreshCatalogs();
+                }
             }
             catch (Exception ex)
             {
@@ -94,11 +97,19 @@ namespace NuvioXbox
                 var json = await Client.GetStringAsync(uri);
                 var manifest = JsonObject.Parse(json);
                 var name = ReadString(manifest, "name", "Add-on sem nome");
-                var addon = new AddonEntry { Name = name, ManifestUrl = url, Manifest = manifest };
+                var catalogs = manifest.GetNamedArray("catalogs", new JsonArray());
+                var addon = new AddonEntry { Name = name, ManifestUrl = url, Manifest = manifest, CatalogCount = catalogs.Count };
                 _addons.Add(addon);
                 SaveAddons();
                 ManifestUrlBox.Text = "";
-                StatusText.Text = report ? "Add-on adicionado. Atualize os catálogos para consultar o conteúdo." : "Manifesto restaurado: " + name;
+                if (catalogs.Count == 0)
+                {
+                    StatusText.Text = "Add-on adicionado, mas ele não declara catálogos. Ele pode fornecer apenas streams; adicione também um addon de catálogo/metadata.";
+                    return;
+                }
+                StatusText.Text = report ? "Add-on adicionado. Consultando catálogos…" : "Manifesto restaurado: " + name;
+                if (report)
+                    RefreshCatalogs();
             }
             catch (Exception ex)
             {
@@ -150,11 +161,14 @@ namespace NuvioXbox
             _selected = null;
             StatusText.Text = "Consultando catálogos…";
             var count = 0;
+            var catalogDefinitions = 0;
+            var failures = new List<string>();
             foreach (var addon in _addons)
             {
                 try
                 {
                     var catalogs = addon.Manifest.GetNamedArray("catalogs", new JsonArray());
+                    catalogDefinitions += catalogs.Count;
                     foreach (var catalog in catalogs)
                     {
                         if (count >= 80) break;
@@ -164,7 +178,8 @@ namespace NuvioXbox
                         var id = ReadString(item, "id", "");
                         if (type != _currentType || string.IsNullOrWhiteSpace(id)) continue;
                         var endpoint = BuildEndpoint(addon.ManifestUrl, "catalog/" + Uri.EscapeDataString(type) + "/" + Uri.EscapeDataString(id) + ".json");
-                        var response = JsonObject.Parse(await Client.GetStringAsync(endpoint));
+                        var responseText = await Client.GetStringAsync(endpoint);
+                        var response = JsonObject.Parse(responseText);
                         var metas = response.GetNamedArray("metas", new JsonArray());
                         foreach (var value in metas)
                         {
@@ -188,13 +203,21 @@ namespace NuvioXbox
                 }
                 catch (Exception ex)
                 {
-                    StatusText.Text = "Alguns catálogos não responderam (" + addon.Name + "): " + ex.Message;
+                    failures.Add(addon.Name + ": " + ShortError(ex.Message));
                 }
             }
             if (count == 0)
-                StatusText.Text = "Nenhum item foi retornado. Confira se o add-on oferece catálogos para " + (_currentType == "movie" ? "filmes" : "séries") + ".";
+            {
+                var kind = _currentType == "movie" ? "filmes" : "séries";
+                if (catalogDefinitions == 0)
+                    StatusText.Text = "Nenhum item: os add-ons instalados não oferecem catálogo de " + kind + ". Adicione um Stremio Addon de catálogo/metadata; Plugins Nuvio Only não funcionam aqui.";
+                else if (failures.Count > 0)
+                    StatusText.Text = "Nenhum item retornado para " + kind + ". Verifique a URL do manifesto, a conexão e os detalhes: " + string.Join(" | ", failures);
+                else
+                    StatusText.Text = "Nenhum item foi retornado para " + kind + ". Esse catálogo pode exigir busca, gênero ou configuração adicional.";
+            }
             else
-                StatusText.Text = count + " itens carregados. Selecione um título para buscar streams.";
+                StatusText.Text = count + " itens carregados. Selecione um título para buscar streams." + (failures.Count > 0 ? " Alguns add-ons falharam: " + string.Join(" | ", failures) : "");
         }
 
         private async void Catalog_ItemClick(object sender, ItemClickEventArgs e)
@@ -406,11 +429,19 @@ namespace NuvioXbox
 
         private static Uri BuildEndpoint(string manifestUrl, string relativePath)
         {
-            var marker = manifestUrl.LastIndexOf("/manifest.json", StringComparison.OrdinalIgnoreCase);
-            var prefix = marker >= 0
-                ? manifestUrl.Substring(0, marker + 1)
-                : manifestUrl.Substring(0, manifestUrl.LastIndexOf('/') + 1);
-            return new Uri(prefix + relativePath);
+            var manifestUri = new Uri(manifestUrl);
+            var path = manifestUri.AbsolutePath;
+            var slash = path.LastIndexOf('/');
+            var basePath = slash >= 0 ? path.Substring(0, slash + 1) : "/";
+            var baseUri = new UriBuilder(manifestUri.Scheme, manifestUri.Host, manifestUri.Port, basePath).Uri;
+            return new Uri(baseUri, relativePath);
+        }
+
+        private static string ShortError(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message)) return "erro desconhecido";
+            message = message.Replace("\r", " ").Replace("\n", " ");
+            return message.Length > 120 ? message.Substring(0, 120) + "…" : message;
         }
 
         private static string ReadString(JsonObject obj, string key, string fallback)
@@ -427,6 +458,7 @@ namespace NuvioXbox
         public string Name { get; set; }
         public string ManifestUrl { get; set; }
         public JsonObject Manifest { get; set; }
+        public int CatalogCount { get; set; }
     }
 
     public sealed class CatalogEntry

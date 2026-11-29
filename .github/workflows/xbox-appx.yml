@@ -67,6 +67,32 @@ jobs:
           if ($packages.Count -eq 0) { throw 'MSBuild completed but no .appx package was found.' }
           Get-ChildItem $artifactDir -Recurse -File | Select-Object FullName,Length
 
+      - name: Prepare Xbox Dev Mode installer with x64 dependencies
+        shell: pwsh
+        run: |
+          $artifactDir = Join-Path $env:GITHUB_WORKSPACE 'xbox/NuvioXbox/artifacts'
+          $installDir = Join-Path $env:RUNNER_TEMP 'NuvioXbox-DevMode-x64'
+          New-Item -ItemType Directory -Force -Path (Join-Path $installDir 'Dependencies/x64') | Out-Null
+          $appPackage = Get-ChildItem $artifactDir -Recurse -File -Include '*.msix','*.appx' |
+            Where-Object { $_.Name -notmatch 'Microsoft\.' } |
+            Select-Object -First 1
+          if ($null -eq $appPackage) { throw 'Pacote principal MSIX/APPX não encontrado.' }
+          Copy-Item $appPackage.FullName (Join-Path $installDir $appPackage.Name) -Force
+          Get-ChildItem $artifactDir -Recurse -File -Filter '*.appx' |
+            Where-Object { $_.Name -match '^Microsoft\.' } |
+            Copy-Item -Destination (Join-Path $installDir 'Dependencies/x64') -Force
+          Copy-Item (Join-Path $artifactDir 'NuvioXboxDev.cer') $installDir -Force
+          @"
+          NUVIO PARA XBOX — DEPENDÊNCIAS OBRIGATÓRIAS
+
+          No Xbox Device Portal, instale o pacote principal junto com TODOS os arquivos em Dependencies/x64.
+          A dependência Microsoft.NET.CoreRuntime.2.2 exige no mínimo a versão 2.2.31331.1.
+          A dependência Microsoft.NET.CoreFramework.Debug.2.2 também é declarada por esta build.
+          Se o portal não aceitar um ZIP, extraia-o e selecione os três .appx de Dependencies/x64 no campo de dependências.
+          Não envie somente o MSIX: isso causa o erro 0x80073cf3 de framework ausente.
+          "@ | Set-Content (Join-Path $installDir 'LEIA-ME.txt') -Encoding UTF8
+          Compress-Archive -Path (Join-Path $installDir '*') -DestinationPath (Join-Path $artifactDir 'NuvioXbox_x64_DevMode.zip') -Force
+
       - name: Upload signed APPX and development certificate
         uses: actions/upload-artifact@v4
         with:
