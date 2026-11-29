@@ -7,6 +7,8 @@ Este projeto é um cliente UWP separado, configurado para x64 e sideload no Xbox
 - Interface de TV em português do Brasil, navegável por controle/teclado.
 - Interface reformulada com navegação por mouse, botões focáveis e cards amplos em formato de cartaz para filmes e séries.
 - Cards de streams maiores e selecionáveis por mouse ou controle.
+- Seleção de temporada/episódio para séries quando o add-on fornece vídeos ou metadados.
+- Controles explícitos de reproduzir, pausar, avançar/retroceder 10 segundos e tamanho/visibilidade da legenda.
 - Adição, validação, persistência e remoção de URLs de manifests Stremio.
 - Importação de uma lista `.txt` com URLs de manifests e aceitação de links `stremio://` que apontem para um manifesto HTTPS.
 - Consulta básica de catálogos de filmes/séries e streams por título.
@@ -33,3 +35,5 @@ Ao abrir o botão “Portal do celular”, o app mostra o endereço local do Xbo
 Faça push de alterações em `xbox/**` para `port/xbox-devmode` ou execute manualmente o workflow **Build Nuvio Xbox APPX**. O job Windows cria um certificado temporário, compila o cliente para x64, assina o APPX e publica o pacote e o certificado `.cer` como artefato da execução. O certificado vale somente para aquele build; confie o `.cer` correspondente no ambiente de teste conforme o fluxo do Xbox Device Portal. Não reutilize esse certificado em futuras versões.
 
 O sucesso de compilação não comprova compatibilidade de cada codec, add-on, resolução ou legenda. O teste final precisa ser feito no Xbox Series em Dev Mode.
+
+O player depende dos codecs e formatos suportados pelo MediaPlayer do Xbox. Se houver áudio sem imagem, o stream provavelmente usa um codec de vídeo, contêiner, DRM ou cabeçalho que o player UWP não consegue decodificar. A interface agora informa a falha e permite tentar outro stream; ela não converte codecs nem remove DRM.

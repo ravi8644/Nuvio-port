@@ -3,7 +3,9 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="{StaticResource PageBackgroundBrush}"
-    UseLayoutRounding="True">
+    UseLayoutRounding="True"
+    PointerMoved="Page_PointerMoved"
+    PointerPressed="Page_PointerPressed">
     <Grid Margin="30">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -116,6 +118,8 @@
                 <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,14,0,7" Spacing="12">
                     <TextBlock x:Name="SelectedTitle" Text="Selecione um título" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <Button Content="♡ Favorito" Click="Favorite_Click" MinHeight="38" />
+                    <ComboBox x:Name="EpisodeBox" Width="260" PlaceholderText="Escolha o episódio" Visibility="Collapsed" />
+                    <Button x:Name="LoadEpisodeButton" Content="Carregar episódio" Click="LoadEpisode_Click" MinHeight="38" Visibility="Collapsed" />
                 </StackPanel>
                 <TextBlock x:Name="SelectedDescription" Grid.Row="4" Text="Os streams compatíveis aparecerão abaixo." FontSize="14" Foreground="#AAB5CA" TextWrapping="Wrap" Margin="0,0,0,7" />
                 <Grid Grid.Row="5">
@@ -140,10 +144,25 @@
                         </ListView.ItemTemplate>
                     </ListView>
                     <Grid Grid.Column="2">
-                        <MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" MinHeight="260" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <MediaPlayerElement Grid.Row="0" x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Stretch="Uniform" Background="Black" MinHeight="360" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MediaOpened="Player_MediaOpened" MediaFailed="Player_MediaFailed" />
                         <Border x:Name="SubtitlePanel" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="#CC000000" Padding="12" Margin="20,8,20,56" Visibility="Collapsed" IsHitTestVisible="False">
                             <TextBlock x:Name="SubtitleOverlay" Text="" FontSize="25" Foreground="White" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="120" />
                         </Border>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="7" Margin="0,8,0,0">
+                            <Button Content="−10s" Click="BackTen_Click" MinHeight="42" />
+                            <Button Content="▶ Reproduzir" Click="Play_Click" MinHeight="42" />
+                            <Button Content="Ⅱ Pausar" Click="Pause_Click" MinHeight="42" />
+                            <Button Content="+10s" Click="ForwardTen_Click" MinHeight="42" />
+                            <Button Content="Legenda" Click="SubtitleSettings_Click" MinHeight="42" />
+                            <Button Content="A−" Click="SubtitleSmaller_Click" MinHeight="42" />
+                            <Button Content="A+" Click="SubtitleLarger_Click" MinHeight="42" />
+                        </StackPanel>
+                        <TextBlock x:Name="PlayerHint" Grid.Row="2" Text="Selecione um stream direto para visualizar o vídeo." Foreground="#AAB5CA" TextWrapping="Wrap" Margin="0,7,0,0" />
                     </Grid>
                 </Grid>
             </Grid>

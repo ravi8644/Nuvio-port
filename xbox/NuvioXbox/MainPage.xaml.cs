@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
@@ -14,6 +15,7 @@ using Windows.Storage.Pickers;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
 
 namespace NuvioXbox
 {
@@ -30,6 +32,7 @@ namespace NuvioXbox
         private string _profile = "Local";
         private bool _showFavorites;
         private CatalogEntry _selected;
+        private string _selectedEpisodeId;
         private LocalPortal _portal;
 
         public MainPage()
@@ -99,6 +102,77 @@ namespace NuvioXbox
                 return;
             }
             StatusText.Text = "No celular, abra http://" + host.CanonicalName + ":8765 e envie um manifesto HTTPS. O app receberá o add-on automaticamente.";
+        }
+
+        private void Page_PointerMoved(object sender, PointerRoutedEventArgs e)
+        {
+            var control = e.OriginalSource as Control;
+            if (control != null && control.IsTabStop)
+                control.Focus(FocusState.Pointer);
+        }
+
+        private void Page_PointerPressed(object sender, PointerRoutedEventArgs e)
+        {
+            var control = e.OriginalSource as Control;
+            if (control != null && control.IsTabStop)
+                control.Focus(FocusState.Pointer);
+        }
+
+        private void Player_MediaOpened(object sender, RoutedEventArgs e)
+        {
+            PlayerHint.Text = "Vídeo carregado. Use os controles abaixo ou os controles do player para pausar e avançar.";
+            StatusText.Text = "Vídeo iniciado: imagem, áudio e controles disponíveis.";
+        }
+
+        private void Player_MediaFailed(object sender, ExceptionRoutedEventArgs e)
+        {
+            PlayerHint.Text = "O player não conseguiu decodificar este vídeo. Tente outro stream HTTP/HTTPS.";
+            StatusText.Text = "Falha de vídeo: " + (e.ErrorMessage ?? "codec, DRM, headers ou formato não suportado pelo Xbox.");
+        }
+
+        private void Play_Click(object sender, RoutedEventArgs e)
+        {
+            try { Player.MediaPlayer.Play(); } catch (Exception ex) { StatusText.Text = "Não foi possível reproduzir: " + ShortError(ex.Message); }
+        }
+
+        private void Pause_Click(object sender, RoutedEventArgs e)
+        {
+            try { Player.MediaPlayer.Pause(); } catch (Exception ex) { StatusText.Text = "Não foi possível pausar: " + ShortError(ex.Message); }
+        }
+
+        private void BackTen_Click(object sender, RoutedEventArgs e) { SeekBy(TimeSpan.FromSeconds(-10)); }
+
+        private void ForwardTen_Click(object sender, RoutedEventArgs e) { SeekBy(TimeSpan.FromSeconds(10)); }
+
+        private void SeekBy(TimeSpan amount)
+        {
+            try
+            {
+                var session = Player.MediaPlayer.PlaybackSession;
+                var target = session.Position + amount;
+                if (target < TimeSpan.Zero) target = TimeSpan.Zero;
+                if (session.NaturalDuration > TimeSpan.Zero && target > session.NaturalDuration) target = session.NaturalDuration;
+                session.Position = target;
+            }
+            catch (Exception ex) { StatusText.Text = "Este stream não permite avanço: " + ShortError(ex.Message); }
+        }
+
+        private void SubtitleSettings_Click(object sender, RoutedEventArgs e)
+        {
+            SubtitlePanel.Visibility = SubtitlePanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            StatusText.Text = SubtitlePanel.Visibility == Visibility.Visible
+                ? "Legenda manual ativada. A seleção pt-BR é tentada automaticamente quando o add-on fornece SRT/WebVTT."
+                : "Legenda ocultada.";
+        }
+
+        private void SubtitleSmaller_Click(object sender, RoutedEventArgs e)
+        {
+            SubtitleOverlay.FontSize = Math.Max(16, SubtitleOverlay.FontSize - 2);
+        }
+
+        private void SubtitleLarger_Click(object sender, RoutedEventArgs e)
+        {
+            SubtitleOverlay.FontSize = Math.Min(42, SubtitleOverlay.FontSize + 2);
         }
 
         private async void AddAddon_Click(object sender, RoutedEventArgs e)
@@ -337,6 +411,23 @@ namespace NuvioXbox
                             if (string.IsNullOrWhiteSpace(metaId)) continue;
                             var metaType = ReadString(meta, "type", type);
                             if (_showFavorites && !_favorites.Contains(metaType + ":" + metaId)) continue;
+                            var episodes = new List<EpisodeEntry>();
+                            foreach (var videoValue in meta.GetNamedArray("videos", new JsonArray()))
+                            {
+                                if (videoValue.ValueType != JsonValueType.Object) continue;
+                                var video = videoValue.GetObject();
+                                var videoId = ReadString(video, "id", "");
+                                if (string.IsNullOrWhiteSpace(videoId)) continue;
+                                var season = ReadString(video, "season", "");
+                                var episode = ReadString(video, "episode", "");
+                                episodes.Add(new EpisodeEntry
+                                {
+                                    Id = videoId,
+                                    Title = ReadString(video, "title", "Temporada " + season + " · Episódio " + episode),
+                                    Season = season,
+                                    Number = episode
+                                });
+                            }
                             _catalog.Add(new CatalogEntry
                             {
                                 Id = metaId,
@@ -345,7 +436,8 @@ namespace NuvioXbox
                                 Description = ReadString(meta, "description", ReadString(meta, "releaseInfo", "")),
                                 SourceName = addon.Name,
                                 ManifestUrl = addon.ManifestUrl,
-                                Poster = ReadString(meta, "poster", ReadString(meta, "background", ""))
+                                Poster = ReadString(meta, "poster", ReadString(meta, "background", "")),
+                                Episodes = episodes
                             });
                             count++;
                             if (count >= 80) break;
@@ -386,16 +478,27 @@ namespace NuvioXbox
 
         private async void SelectCatalogAsync(CatalogEntry selected)
         {
+            var isNewSelection = !object.ReferenceEquals(_selected, selected);
             _selected = selected;
+            if (selected.Type == "series" && selected.Episodes.Count == 0)
+                await PopulateEpisodesAsync(selected);
+            if (isNewSelection)
+                _selectedEpisodeId = selected.Episodes.Count > 0 ? selected.Episodes[0].Id : null;
             SelectedTitle.Text = selected.Name;
             SelectedDescription.Text = selected.Description;
+            EpisodeBox.ItemsSource = selected.Episodes;
+            EpisodeBox.Visibility = selected.Type == "series" && selected.Episodes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            LoadEpisodeButton.Visibility = EpisodeBox.Visibility;
+            if (isNewSelection && EpisodeBox.Visibility == Visibility.Visible && EpisodeBox.SelectedIndex < 0)
+                EpisodeBox.SelectedIndex = 0;
             _streams.Clear();
             StatusText.Text = "Buscando streams nos add-ons configurados…";
             foreach (var addon in _addons)
             {
                 try
                 {
-                    var endpoint = BuildEndpoint(addon.ManifestUrl, "stream/" + Uri.EscapeDataString(selected.Type) + "/" + Uri.EscapeDataString(selected.Id) + ".json");
+                    var streamId = string.IsNullOrWhiteSpace(_selectedEpisodeId) ? selected.Id : _selectedEpisodeId;
+                    var endpoint = BuildEndpoint(addon.ManifestUrl, "stream/" + Uri.EscapeDataString(selected.Type) + "/" + Uri.EscapeDataString(streamId) + ".json");
                     var response = JsonObject.Parse(await Client.GetStringAsync(endpoint));
                     var streams = response.GetNamedArray("streams", new JsonArray());
                     foreach (var value in streams)
@@ -404,13 +507,17 @@ namespace NuvioXbox
                         var stream = value.GetObject();
                         var url = ReadString(stream, "url", "");
                         var title = ReadString(stream, "title", ReadString(stream, "name", "Stream"));
+                        var language = ReadString(stream, "language", ReadString(stream, "lang", ""));
+                        var quality = ReadString(stream, "quality", "");
                         var direct = Uri.TryCreate(url, UriKind.Absolute, out var streamUri) && (streamUri.Scheme == "http" || streamUri.Scheme == "https");
                         _streams.Add(new StreamEntry
                         {
-                            Name = title,
+                            Name = title + (string.IsNullOrWhiteSpace(quality) ? "" : " · " + quality),
                             Url = direct ? url : "",
-                            Detail = direct ? addon.Name + " · reprodução direta" : addon.Name + " · formato não suportado nesta versão",
-                            IsDirect = direct
+                            Detail = direct ? addon.Name + (string.IsNullOrWhiteSpace(language) ? "" : " · " + language) + " · direto" : addon.Name + " · formato não suportado",
+                            IsDirect = direct,
+                            Language = language,
+                            Quality = quality
                         });
                     }
                 }
@@ -421,7 +528,46 @@ namespace NuvioXbox
             }
             StatusText.Text = _streams.Count == 0
                 ? "Nenhum stream direto foi encontrado. Streams torrent/P2P e formatos específicos do Nuvio ainda não são suportados."
-                : _streams.Count + " streams retornados. Selecione um stream direto HTTP/HTTPS para reproduzir.";
+                : _streams.Count + " streams retornados. Selecione um card ou use Reproduzir para visualizar.";
+        }
+
+        private async Task PopulateEpisodesAsync(CatalogEntry selected)
+        {
+            foreach (var addon in _addons)
+            {
+                try
+                {
+                    var endpoint = BuildEndpoint(addon.ManifestUrl, "meta/series/" + Uri.EscapeDataString(selected.Id) + ".json");
+                    var response = JsonObject.Parse(await Client.GetStringAsync(endpoint));
+                    var meta = response.GetNamedObject("meta", response);
+                    foreach (var videoValue in meta.GetNamedArray("videos", new JsonArray()))
+                    {
+                        if (videoValue.ValueType != JsonValueType.Object) continue;
+                        var video = videoValue.GetObject();
+                        var videoId = ReadString(video, "id", "");
+                        if (string.IsNullOrWhiteSpace(videoId)) continue;
+                        var season = ReadString(video, "season", "");
+                        var episode = ReadString(video, "episode", "");
+                        selected.Episodes.Add(new EpisodeEntry
+                        {
+                            Id = videoId,
+                            Title = ReadString(video, "title", "Temporada " + season + " · Episódio " + episode),
+                            Season = season,
+                            Number = episode
+                        });
+                    }
+                    if (selected.Episodes.Count > 0) return;
+                }
+                catch { }
+            }
+        }
+
+        private void LoadEpisode_Click(object sender, RoutedEventArgs e)
+        {
+            var episode = EpisodeBox.SelectedItem as EpisodeEntry;
+            if (episode == null || _selected == null) return;
+            _selectedEpisodeId = episode.Id;
+            SelectCatalogAsync(_selected);
         }
 
         private void Stream_ItemClick(object sender, ItemClickEventArgs e)
@@ -451,6 +597,8 @@ namespace NuvioXbox
                 SubtitleOverlay.Text = "";
                 SubtitlePanel.Visibility = Visibility.Collapsed;
                 Player.Source = MediaSource.CreateFromUri(new Uri(selected.Url));
+                PlayerHint.Text = "Carregando vídeo…";
+                Player.MediaPlayer.Play();
                 StatusText.Text = "Reproduzindo: " + selected.Name;
                 await LoadBrazilianPortugueseSubtitleAsync();
             }
@@ -644,8 +792,11 @@ namespace NuvioXbox
         private static string ReadString(JsonObject obj, string key, string fallback)
         {
             IJsonValue value;
-            if (obj != null && obj.TryGetValue(key, out value) && value.ValueType == JsonValueType.String)
-                return value.GetString();
+            if (obj != null && obj.TryGetValue(key, out value))
+            {
+                if (value.ValueType == JsonValueType.String) return value.GetString();
+                if (value.ValueType == JsonValueType.Number) return value.GetNumber().ToString(CultureInfo.InvariantCulture);
+            }
             return fallback;
         }
     }
@@ -667,6 +818,15 @@ namespace NuvioXbox
         public string SourceName { get; set; }
         public string ManifestUrl { get; set; }
         public string Poster { get; set; }
+        public List<EpisodeEntry> Episodes { get; set; } = new List<EpisodeEntry>();
+    }
+
+    public sealed class EpisodeEntry
+    {
+        public string Id { get; set; }
+        public string Title { get; set; }
+        public string Season { get; set; }
+        public string Number { get; set; }
     }
 
     public sealed class StreamEntry
@@ -675,6 +835,8 @@ namespace NuvioXbox
         public string Url { get; set; }
         public string Detail { get; set; }
         public bool IsDirect { get; set; }
+        public string Language { get; set; }
+        public string Quality { get; set; }
     }
 
     public sealed class SubtitleCue
