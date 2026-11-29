@@ -88,7 +88,7 @@ namespace NuvioXbox
             try
             {
                 var text = await FileIO.ReadTextAsync(file);
-                var matches = Regex.Matches(text ?? "", @"https?://[^\s\"'<>]+", RegexOptions.IgnoreCase);
+                var matches = Regex.Matches(text ?? "", "https?://[^\\s\"'<>]+", RegexOptions.IgnoreCase);
                 var urls = matches.Cast<Match>()
                     .Select(m => m.Value.TrimEnd(',', ';', ')', ']', '}'))
                     .Where(u => u.IndexOf("manifest", StringComparison.OrdinalIgnoreCase) >= 0 || u.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
