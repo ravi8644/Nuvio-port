@@ -6,10 +6,12 @@ Este projeto é um cliente UWP separado, configurado para x64 e sideload no Xbox
 
 - Interface de TV em português do Brasil, navegável por controle/teclado.
 - Adição, validação, persistência e remoção de URLs de manifests Stremio.
+- Importação de uma lista `.txt` com URLs de manifests e aceitação de links `stremio://` que apontem para um manifesto HTTPS.
 - Consulta básica de catálogos de filmes/séries e streams por título.
 - Reprodução de URLs diretas HTTP/HTTPS aceitas pelo MediaPlayer do Windows.
 - Busca automática nos add-ons configurados por legendas em português, priorizando pt-BR, e sobreposição temporizada para legendas SRT/WebVTT.
 - Link para o diretório comunitário de add-ons indicado pelo usuário.
+- Diagnóstico que informa quais add-ons realmente declaram catálogos.
 - Pipeline GitHub Actions em Windows para compilar e assinar um APPX de teste x64.
 
 ## Limitações importantes
@@ -17,6 +19,8 @@ Este projeto é um cliente UWP separado, configurado para x64 e sideload no Xbox
 Isto ainda não é um port completo do NuvioMobile. O motor Nuvio de plugins WASM/QuickJS, os plugins nativos, a integração Android libmpv/Media3 e o MPVKit iOS não rodam neste UWP. O cliente inicial só entende manifests Stremio e URLs diretas que o MediaPlayer do Xbox aceite. Streams P2P/torrent, headers específicos, DRM, reprodução por libmpv, login/contas Nuvio, sincronização de perfis/progresso e legendas injetadas como faixas nativas ainda não foram portados. A sobreposição SRT/WebVTT é experimental e precisa de teste real no Xbox.
 
 O app não instala automaticamente todos os repositórios do site comunitário: ele aceita manifests Stremio informados pelo usuário e abre o diretório para consulta. Repositórios WASM de plugins Nuvio não são equivalentes a manifests Stremio e ainda não são compatíveis com este cliente. O app tenta preferir pt-BR quando um add-on retorna essa informação, mas disponibilidade e sincronização dependem do serviço e do formato.
+
+No site nuvioplugin.com, os itens “Plugins Nuvio Only” exigem o motor original do Nuvio e não podem ser instalados neste cliente UWP. Para este port, use a área “Stremio Addons” e obtenha o link do manifesto. Também é possível criar um arquivo `.txt`, com uma URL HTTPS de manifesto por linha, e importá-lo pelo botão “Importar lista de add-ons”. O arquivo deve ser acessível pelo seletor de arquivos do Xbox; o Device Portal não injeta arquivos diretamente no armazenamento privado do app.
 
 ## Build no GitHub Actions
 

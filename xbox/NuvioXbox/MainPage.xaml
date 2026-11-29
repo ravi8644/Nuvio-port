@@ -56,8 +56,10 @@
                     </ListView>
                     <StackPanel Grid.Row="4" Spacing="8">
                         <Button Content="Adicionar e carregar catálogo" Click="AddAddon_Click" MinHeight="52" HorizontalAlignment="Stretch" />
+                        <Button Content="Importar lista de add-ons (.txt)" Click="ImportAddonFile_Click" MinHeight="44" HorizontalAlignment="Stretch" />
+                        <Button Content="Abrir portal de add-ons" Click="OpenAddonLibrary_Click" MinHeight="44" HorizontalAlignment="Stretch" />
                         <Button Content="Remover selecionado" Click="RemoveAddon_Click" MinHeight="48" HorizontalAlignment="Stretch" />
-                        <Button Content="Abrir diretório comunitário" Click="OpenAddonLibrary_Click" MinHeight="44" HorizontalAlignment="Stretch" />
+                        <Button Content="Diagnóstico dos add-ons" Click="AddonDiagnostics_Click" MinHeight="44" HorizontalAlignment="Stretch" />
                     </StackPanel>
                 </Grid>
             </Border>

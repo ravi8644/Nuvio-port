@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Windows.Data.Json;
 using Windows.Media.Core;
 using Windows.Storage;
+using Windows.Storage.Pickers;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -68,7 +69,56 @@ namespace NuvioXbox
                 StatusText.Text = "Cole a URL completa do manifesto.";
                 return;
             }
+            url = NormalizeAddonUrl(url);
             await LoadAddonAsync(url, true);
+        }
+
+        private async void ImportAddonFile_Click(object sender, RoutedEventArgs e)
+        {
+            var picker = new FileOpenPicker
+            {
+                SuggestedStartLocation = PickerLocationId.Downloads,
+                ViewMode = PickerViewMode.List
+            };
+            picker.FileTypeFilter.Add(".txt");
+            picker.FileTypeFilter.Add(".json");
+            var file = await picker.PickSingleFileAsync();
+            if (file == null) return;
+
+            try
+            {
+                var text = await FileIO.ReadTextAsync(file);
+                var matches = Regex.Matches(text ?? "", @"https?://[^\s\"'<>]+", RegexOptions.IgnoreCase);
+                var urls = matches.Cast<Match>()
+                    .Select(m => m.Value.TrimEnd(',', ';', ')', ']', '}'))
+                    .Where(u => u.IndexOf("manifest", StringComparison.OrdinalIgnoreCase) >= 0 || u.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (urls.Count == 0)
+                {
+                    StatusText.Text = "O arquivo não contém URLs de manifestos. Salve um arquivo .txt com uma URL HTTPS por linha.";
+                    return;
+                }
+                foreach (var url in urls)
+                    await LoadAddonAsync(url, false);
+                StatusText.Text = "Lista importada. " + urls.Count + " URL(s) processada(s); consultando catálogos…";
+                RefreshCatalogs();
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = "Não foi possível importar a lista: " + ShortError(ex.Message);
+            }
+        }
+
+        private void AddonDiagnostics_Click(object sender, RoutedEventArgs e)
+        {
+            if (_addons.Count == 0)
+            {
+                StatusText.Text = "Nenhum add-on instalado. Use uma URL de Stremio Addon ou importe um .txt.";
+                return;
+            }
+            var details = _addons.Select(a => a.Name + " (" + a.CatalogCount + " catálogo(s))").ToList();
+            StatusText.Text = "Add-ons: " + string.Join(" | ", details);
         }
 
         private async void OpenAddonLibrary_Click(object sender, RoutedEventArgs e)
@@ -80,6 +130,7 @@ namespace NuvioXbox
 
         private async Task LoadAddonAsync(string url, bool report)
         {
+            url = NormalizeAddonUrl(url);
             Uri uri;
             if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || (uri.Scheme != "https" && uri.Scheme != "http"))
             {
@@ -435,6 +486,28 @@ namespace NuvioXbox
             var basePath = slash >= 0 ? path.Substring(0, slash + 1) : "/";
             var baseUri = new UriBuilder(manifestUri.Scheme, manifestUri.Host, manifestUri.Port, basePath).Uri;
             return new Uri(baseUri, relativePath);
+        }
+
+        private static string NormalizeAddonUrl(string value)
+        {
+            var url = (value ?? "").Trim();
+            if (!url.StartsWith("stremio://", StringComparison.OrdinalIgnoreCase)) return url;
+            try
+            {
+                var stremio = new Uri(url);
+                var query = stremio.Query ?? "";
+                var marker = query.IndexOf("url=", StringComparison.OrdinalIgnoreCase);
+                if (marker >= 0)
+                    return Uri.UnescapeDataString(query.Substring(marker + 4).TrimStart('?'));
+                var path = stremio.AbsolutePath.Trim('/');
+                if (path.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                    return Uri.UnescapeDataString(path);
+            }
+            catch
+            {
+                // O fluxo abaixo exibirá a mensagem de URL inválida.
+            }
+            return url;
         }
 
         private static string ShortError(string message)
