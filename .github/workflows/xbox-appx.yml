@@ -79,7 +79,7 @@ jobs:
           if ($null -eq $appPackage) { throw 'Pacote principal MSIX/APPX não encontrado.' }
           Copy-Item $appPackage.FullName (Join-Path $installDir $appPackage.Name) -Force
           Get-ChildItem $artifactDir -Recurse -File -Filter '*.appx' |
-            Where-Object { $_.Name -match '^Microsoft\.' } |
+            Where-Object { $_.Name -match '^Microsoft\.' -and $_.FullName -match '[\\/]Dependencies[\\/]x64[\\/]' } |
             Copy-Item -Destination (Join-Path $installDir 'Dependencies/x64') -Force
           Copy-Item (Join-Path $artifactDir 'NuvioXboxDev.cer') $installDir -Force
           @"
