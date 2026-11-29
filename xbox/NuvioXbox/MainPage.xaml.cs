@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.Data.Json;
 using Windows.Media.Core;
+using Windows.Media.Playback;
 using Windows.Networking;
 using Windows.Networking.Connectivity;
 using Windows.Storage;
@@ -43,6 +44,8 @@ namespace NuvioXbox
             StreamList.ItemsSource = _streams;
             _subtitleTimer.Interval = TimeSpan.FromMilliseconds(250);
             _subtitleTimer.Tick += SubtitleTimer_Tick;
+            Player.MediaPlayer.MediaOpened += Player_MediaOpened;
+            Player.MediaPlayer.MediaFailed += Player_MediaFailed;
             Loaded += MainPage_Loaded;
         }
 
@@ -118,13 +121,13 @@ namespace NuvioXbox
                 control.Focus(FocusState.Pointer);
         }
 
-        private void Player_MediaOpened(object sender, RoutedEventArgs e)
+        private void Player_MediaOpened(MediaPlayer sender, object e)
         {
             PlayerHint.Text = "Vídeo carregado. Use os controles abaixo ou os controles do player para pausar e avançar.";
             StatusText.Text = "Vídeo iniciado: imagem, áudio e controles disponíveis.";
         }
 
-        private void Player_MediaFailed(object sender, ExceptionRoutedEventArgs e)
+        private void Player_MediaFailed(MediaPlayer sender, MediaPlayerFailedEventArgs e)
         {
             PlayerHint.Text = "O player não conseguiu decodificar este vídeo. Tente outro stream HTTP/HTTPS.";
             StatusText.Text = "Falha de vídeo: " + (e.ErrorMessage ?? "codec, DRM, headers ou formato não suportado pelo Xbox.");

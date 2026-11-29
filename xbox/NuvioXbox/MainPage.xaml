@@ -149,7 +149,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <MediaPlayerElement Grid.Row="0" x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Stretch="Uniform" Background="Black" MinHeight="360" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" MediaOpened="Player_MediaOpened" MediaFailed="Player_MediaFailed" />
+                        <MediaPlayerElement Grid.Row="0" x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Stretch="Uniform" Background="Black" MinHeight="360" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                         <Border x:Name="SubtitlePanel" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="#CC000000" Padding="12" Margin="20,8,20,56" Visibility="Collapsed" IsHitTestVisible="False">
                             <TextBlock x:Name="SubtitleOverlay" Text="" FontSize="25" Foreground="White" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="120" />
                         </Border>
