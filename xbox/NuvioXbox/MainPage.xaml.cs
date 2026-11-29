@@ -7,8 +7,11 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Windows.Data.Json;
 using Windows.Media.Core;
+using Windows.Networking;
+using Windows.Networking.Connectivity;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 
@@ -21,9 +24,13 @@ namespace NuvioXbox
         private readonly ObservableCollection<CatalogEntry> _catalog = new ObservableCollection<CatalogEntry>();
         private readonly ObservableCollection<StreamEntry> _streams = new ObservableCollection<StreamEntry>();
         private readonly List<SubtitleCue> _subtitleCues = new List<SubtitleCue>();
+        private readonly HashSet<string> _favorites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly DispatcherTimer _subtitleTimer = new DispatcherTimer();
         private string _currentType = "movie";
+        private string _profile = "Local";
+        private bool _showFavorites;
         private CatalogEntry _selected;
+        private LocalPortal _portal;
 
         public MainPage()
         {
@@ -40,6 +47,7 @@ namespace NuvioXbox
         {
             try
             {
+                await StartPortalAsync();
                 var saved = ApplicationData.Current.LocalSettings.Values["addon-manifests"] as string;
                 if (!string.IsNullOrWhiteSpace(saved))
                 {
@@ -47,6 +55,9 @@ namespace NuvioXbox
                     foreach (var value in urls)
                         await LoadAddonAsync(value.GetString(), false);
                 }
+                _profile = ApplicationData.Current.LocalSettings.Values["profile-name"] as string ?? "Local";
+                ProfileBox.Text = _profile;
+                LoadFavorites();
                 if (_addons.Count == 0)
                     StatusText.Text = "Adicione um manifesto de Stremio Addon. Plugins Nuvio Only não são compatíveis com este port.";
                 else
@@ -59,6 +70,35 @@ namespace NuvioXbox
             {
                 StatusText.Text = "Não foi possível restaurar os add-ons: " + ex.Message;
             }
+        }
+
+        private async Task StartPortalAsync()
+        {
+            try
+            {
+                _portal = new LocalPortal(8765, QueueAddonFromPortal);
+                await _portal.StartAsync();
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = "Portal local indisponível: " + ShortError(ex.Message);
+            }
+        }
+
+        private async void QueueAddonFromPortal(string url)
+        {
+            await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () => await LoadAddonAsync(url, true));
+        }
+
+        private void OpenPortal_Click(object sender, RoutedEventArgs e)
+        {
+            var host = NetworkInformation.GetHostNames().FirstOrDefault(h => h.Type == HostNameType.Ipv4 && h.CanonicalName != "127.0.0.1");
+            if (host == null)
+            {
+                StatusText.Text = "Não encontrei o IP do Xbox. Confirme que Xbox e celular estão na mesma rede.";
+                return;
+            }
+            StatusText.Text = "No celular, abra http://" + host.CanonicalName + ":8765 e envie um manifesto HTTPS. O app receberá o add-on automaticamente.";
         }
 
         private async void AddAddon_Click(object sender, RoutedEventArgs e)
@@ -119,6 +159,63 @@ namespace NuvioXbox
             }
             var details = _addons.Select(a => a.Name + " (" + a.CatalogCount + " catálogo(s))").ToList();
             StatusText.Text = "Add-ons: " + string.Join(" | ", details);
+        }
+
+        private void Addon_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            var addon = e.ClickedItem as AddonEntry;
+            if (addon != null)
+                StatusText.Text = addon.Name + " oferece " + addon.CatalogCount + " catálogo(s). Clique em Atualizar para consultar.";
+        }
+
+        private void SaveProfile_Click(object sender, RoutedEventArgs e)
+        {
+            var name = (ProfileBox.Text ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(name)) name = "Local";
+            _profile = name;
+            ApplicationData.Current.LocalSettings.Values["profile-name"] = _profile;
+            LoadFavorites();
+            StatusText.Text = "Perfil " + _profile + " selecionado. Favoritos ficam separados por perfil.";
+        }
+
+        private void Favorites_Click(object sender, RoutedEventArgs e)
+        {
+            _showFavorites = !_showFavorites;
+            CatalogHint.Text = _showFavorites ? "Favoritos" : "Cartazes";
+            RefreshCatalogs();
+        }
+
+        private void Favorite_Click(object sender, RoutedEventArgs e)
+        {
+            if (_selected == null)
+            {
+                StatusText.Text = "Selecione um filme ou série antes de favoritar.";
+                return;
+            }
+            var key = _selected.Type + ":" + _selected.Id;
+            if (!_favorites.Add(key)) _favorites.Remove(key);
+            SaveFavorites();
+            StatusText.Text = _favorites.Contains(key) ? "Adicionado aos favoritos." : "Removido dos favoritos.";
+        }
+
+        private void LoadFavorites()
+        {
+            _favorites.Clear();
+            var value = ApplicationData.Current.LocalSettings.Values["favorites-" + _profile] as string;
+            if (string.IsNullOrWhiteSpace(value)) return;
+            try
+            {
+                foreach (var item in JsonArray.Parse(value))
+                    if (item.ValueType == JsonValueType.String) _favorites.Add(item.GetString());
+            }
+            catch { }
+        }
+
+        private void SaveFavorites()
+        {
+            var values = new JsonArray();
+            foreach (var favorite in _favorites) values.Add(JsonValue.CreateStringValue(favorite));
+            ApplicationData.Current.LocalSettings.Values["favorites-" + _profile] = values.Stringify();
         }
 
         private async void OpenAddonLibrary_Click(object sender, RoutedEventArgs e)
@@ -238,14 +335,17 @@ namespace NuvioXbox
                             var meta = value.GetObject();
                             var metaId = ReadString(meta, "id", "");
                             if (string.IsNullOrWhiteSpace(metaId)) continue;
+                            var metaType = ReadString(meta, "type", type);
+                            if (_showFavorites && !_favorites.Contains(metaType + ":" + metaId)) continue;
                             _catalog.Add(new CatalogEntry
                             {
                                 Id = metaId,
-                                Type = ReadString(meta, "type", type),
+                                Type = metaType,
                                 Name = ReadString(meta, "name", "Sem título"),
                                 Description = ReadString(meta, "description", ReadString(meta, "releaseInfo", "")),
                                 SourceName = addon.Name,
-                                ManifestUrl = addon.ManifestUrl
+                                ManifestUrl = addon.ManifestUrl,
+                                Poster = ReadString(meta, "poster", ReadString(meta, "background", ""))
                             });
                             count++;
                             if (count >= 80) break;
@@ -271,10 +371,21 @@ namespace NuvioXbox
                 StatusText.Text = count + " itens carregados. Selecione um título para buscar streams." + (failures.Count > 0 ? " Alguns add-ons falharam: " + string.Join(" | ", failures) : "");
         }
 
-        private async void Catalog_ItemClick(object sender, ItemClickEventArgs e)
+        private void Catalog_ItemClick(object sender, ItemClickEventArgs e)
         {
             var selected = e.ClickedItem as CatalogEntry;
-            if (selected == null) return;
+            if (selected != null) SelectCatalogAsync(selected);
+        }
+
+        private void CatalogCard_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            var selected = button == null ? null : button.Tag as CatalogEntry;
+            if (selected != null) SelectCatalogAsync(selected);
+        }
+
+        private async void SelectCatalogAsync(CatalogEntry selected)
+        {
             _selected = selected;
             SelectedTitle.Text = selected.Name;
             SelectedDescription.Text = selected.Description;
@@ -313,13 +424,24 @@ namespace NuvioXbox
                 : _streams.Count + " streams retornados. Selecione um stream direto HTTP/HTTPS para reproduzir.";
         }
 
-        private async void Stream_ItemClick(object sender, ItemClickEventArgs e)
+        private void Stream_ItemClick(object sender, ItemClickEventArgs e)
         {
             var selected = e.ClickedItem as StreamEntry;
-            if (selected == null) return;
+            if (selected != null) PlayStreamAsync(selected);
+        }
+
+        private void StreamCard_Click(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            var selected = button == null ? null : button.Tag as StreamEntry;
+            if (selected != null) PlayStreamAsync(selected);
+        }
+
+        private async void PlayStreamAsync(StreamEntry selected)
+        {
             if (!selected.IsDirect)
             {
-                StatusText.Text = "Este stream não é um URL direto HTTP/HTTPS e não pode ser reproduzido por este port inicial.";
+                StatusText.Text = "Este stream não é direto (magnet/torrent, DRM ou headers). O player do Xbox não consegue iniciar este formato.";
                 return;
             }
             try
@@ -410,6 +532,8 @@ namespace NuvioXbox
             {
                 if (Player.MediaPlayer == null) return;
                 var position = Player.MediaPlayer.PlaybackSession.Position;
+                if (_selected != null && position.TotalSeconds >= 5)
+                    ApplicationData.Current.LocalSettings.Values["progress-" + _profile + "-" + _selected.Type + ":" + _selected.Id] = position.TotalSeconds;
                 var cue = _subtitleCues.FirstOrDefault(c => position >= c.Start && position < c.End);
                 SubtitleOverlay.Text = cue == null ? "" : cue.Text;
                 SubtitlePanel.Visibility = cue == null ? Visibility.Collapsed : Visibility.Visible;
@@ -542,6 +666,7 @@ namespace NuvioXbox
         public string Description { get; set; }
         public string SourceName { get; set; }
         public string ManifestUrl { get; set; }
+        public string Poster { get; set; }
     }
 
     public sealed class StreamEntry
