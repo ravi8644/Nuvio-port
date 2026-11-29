@@ -178,6 +178,14 @@ namespace NuvioXbox
             SubtitleOverlay.FontSize = Math.Min(42, SubtitleOverlay.FontSize + 2);
         }
 
+        private void ClosePlayer_Click(object sender, RoutedEventArgs e)
+        {
+            try { Player.MediaPlayer.Pause(); } catch { }
+            PlayerShell.Visibility = Visibility.Collapsed;
+            MainShell.Visibility = Visibility.Visible;
+            StatusText.Text = "Você voltou ao catálogo. Escolha outro episódio ou stream.";
+        }
+
         private async void AddAddon_Click(object sender, RoutedEventArgs e)
         {
             var url = ManifestUrlBox.Text == null ? "" : ManifestUrlBox.Text.Trim();
@@ -599,6 +607,9 @@ namespace NuvioXbox
                 _subtitleCues.Clear();
                 SubtitleOverlay.Text = "";
                 SubtitlePanel.Visibility = Visibility.Collapsed;
+                PlayerTitle.Text = _selected == null ? selected.Name : _selected.Name + " · " + selected.Name;
+                MainShell.Visibility = Visibility.Collapsed;
+                PlayerShell.Visibility = Visibility.Visible;
                 Player.Source = MediaSource.CreateFromUri(new Uri(selected.Url));
                 PlayerHint.Text = "Carregando vídeo…";
                 Player.MediaPlayer.Play();
