@@ -28,6 +28,8 @@
                     <Button Content="Séries" Click="Series_Click" MinWidth="100" />
                     <Button Content="Add-ons" Click="OpenAddonManager_Click" MinWidth="110" />
                     <Button Content="Portal" Click="OpenPortal_Click" MinWidth="100" />
+                    <TextBox x:Name="ProfileBox" Width="130" PlaceholderText="Perfil" MinHeight="42" />
+                    <Button Content="Salvar perfil" Click="SaveProfile_Click" MinWidth="110" />
                 </StackPanel>
             </Grid>
 
