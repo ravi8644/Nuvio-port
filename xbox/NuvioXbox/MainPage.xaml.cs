@@ -275,11 +275,14 @@ namespace NuvioXbox
         private void OpenAddonManager_Click(object sender, RoutedEventArgs e)
         {
             AddonManagerPanel.Visibility = Visibility.Visible;
+            if (AddonList.Items.Count > 0) FocusList(AddonList, true);
+            else ManifestUrlBox.Focus(FocusState.Programmatic);
         }
 
         private void CloseAddonManager_Click(object sender, RoutedEventArgs e)
         {
             AddonManagerPanel.Visibility = Visibility.Collapsed;
+            AddonButton.Focus(FocusState.Programmatic);
         }
 
         private void SearchBox_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -500,7 +503,17 @@ namespace NuvioXbox
                     StatusText.Text = "Nenhum item foi retornado para " + kind + ". Esse catálogo pode exigir busca, gênero ou configuração adicional.";
             }
             else
-                StatusText.Text = count + " itens carregados. Selecione um título para buscar streams." + (failures.Count > 0 ? " Alguns add-ons falharam: " + string.Join(" | ", failures) : "");
+            {
+                StatusText.Text = count + " itens carregados. Use o D-pad para escolher um cartaz e pressione A/Enter." + (failures.Count > 0 ? " Alguns add-ons falharam: " + string.Join(" | ", failures) : "");
+                FocusList(CatalogList, true);
+            }
+        }
+
+        private void FocusList(ListView list, bool selectFirst)
+        {
+            if (list == null || list.Items.Count == 0) return;
+            if (selectFirst && list.SelectedIndex < 0) list.SelectedIndex = 0;
+            list.Focus(FocusState.Keyboard);
         }
 
         private void Catalog_ItemClick(object sender, ItemClickEventArgs e)
@@ -568,7 +581,9 @@ namespace NuvioXbox
             }
             StatusText.Text = _streams.Count == 0
                 ? "Nenhum stream direto foi encontrado. Streams torrent/P2P e formatos específicos do Nuvio ainda não são suportados."
-                : _streams.Count + " streams retornados. Selecione um card ou use Reproduzir para visualizar.";
+                : _streams.Count + " streams retornados. Use ←/→ no D-pad e pressione A/Enter no card desejado.";
+            if (_streams.Count > 0)
+                FocusList(StreamList, true);
         }
 
         private async Task PopulateEpisodesAsync(CatalogEntry selected)

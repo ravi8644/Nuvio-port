@@ -26,7 +26,7 @@
                     <Button Content="Início" Click="Refresh_Click" MinWidth="100" />
                     <Button Content="Filmes" Click="Movies_Click" MinWidth="100" />
                     <Button Content="Séries" Click="Series_Click" MinWidth="100" />
-                    <Button Content="Add-ons" Click="OpenAddonManager_Click" MinWidth="110" />
+                    <Button x:Name="AddonButton" Content="Add-ons" Click="OpenAddonManager_Click" MinWidth="110" />
                     <Button Content="Portal" Click="OpenPortal_Click" MinWidth="100" />
                     <TextBox x:Name="ProfileBox" Width="130" PlaceholderText="Perfil" MinHeight="42" />
                     <Button Content="Salvar perfil" Click="SaveProfile_Click" MinWidth="110" />
@@ -48,22 +48,21 @@
                     <RowDefinition Height="150" />
                 </Grid.RowDefinitions>
                 <TextBlock x:Name="StatusText" Grid.Row="0" Text="Adicione um Stremio Addon para começar." TextWrapping="Wrap" Foreground="#B7C2D7" FontSize="15" Margin="0,0,0,8" />
-                <ListView x:Name="CatalogList" Grid.Row="1" IsItemClickEnabled="False" SelectionMode="None" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                <ListView x:Name="CatalogList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="Catalog_ItemClick" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                     <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListView.ItemsPanel>
                     <ListView.ItemTemplate>
                         <DataTemplate>
-                            <Button Click="CatalogCard_Click" Tag="{Binding}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,16,0">
-                                <Border Width="172" Height="326" Background="#151D33" CornerRadius="10" Padding="7">
+                            <Border Width="172" Height="300" Background="#151D33" CornerRadius="10" Padding="7" Margin="0,0,16,0" BorderBrush="#385276" BorderThickness="2">
                                     <Grid>
-                                        <Grid.RowDefinitions><RowDefinition Height="250" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition Height="230" /><RowDefinition Height="70" /></Grid.RowDefinitions>
                                         <Border Grid.Row="0" Background="#202B46" CornerRadius="7">
                                             <Image Source="{Binding Poster}" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
                                         </Border>
-                                        <TextBlock Grid.Row="1" Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" Margin="4,7,4,0" />
-                                        <TextBlock Grid.Row="2" Text="{Binding SourceName}" FontSize="11" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="4,4,4,0" />
+                                        <Border Grid.Row="1" Background="#E6151D33" Padding="5,4,5,3" VerticalAlignment="Stretch">
+                                            <StackPanel><TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" /><TextBlock Text="{Binding SourceName}" FontSize="11" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MaxLines="1" Margin="0,3,0,0" /></StackPanel>
+                                        </Border>
                                     </Grid>
-                                </Border>
-                            </Button>
+                            </Border>
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
@@ -81,18 +80,16 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock x:Name="SelectedDescription" Text="Os streams aparecerão quando você selecionar um título." FontSize="14" Foreground="#AAB5CA" TextWrapping="Wrap" Margin="0,0,0,7" MaxLines="2" />
-                        <ListView x:Name="StreamList" IsItemClickEnabled="False" SelectionMode="None" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListView x:Name="StreamList" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="Stream_ItemClick" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                             <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListView.ItemsPanel>
                             <ListView.ItemTemplate>
                                 <DataTemplate>
-                                    <Button Click="StreamCard_Click" Tag="{Binding}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,10,0">
-                                        <Border Width="230" Height="90" Background="#202B46" CornerRadius="9" Padding="10">
+                                    <Border Width="250" Height="96" Background="#202B46" CornerRadius="9" Padding="10" Margin="0,0,10,0" BorderBrush="#385276" BorderThickness="2">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" />
-                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#AAB5CA" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" MaxLines="2" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#B9C6DA" TextWrapping="Wrap" MaxLines="2" Margin="0,4,0,0" />
                                             </StackPanel>
-                                        </Border>
-                                    </Button>
+                                    </Border>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
@@ -103,7 +100,7 @@
             <TextBlock Grid.Row="3" Text="Use a busca para localizar títulos nos catálogos. Add-ons de stream podem não oferecer cartazes; streams magnet/torrent, DRM e codecs incompatíveis não podem ser reproduzidos pelo player UWP." FontSize="12" Foreground="#8996AE" TextWrapping="Wrap" Margin="0,14,0,0" />
         </Grid>
 
-        <Border x:Name="AddonManagerPanel" Visibility="Collapsed" Background="#121A2D" BorderBrush="#70E1C1" BorderThickness="2" CornerRadius="14" Width="620" Height="650" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="22">
+        <Border x:Name="AddonManagerPanel" Visibility="Collapsed" Background="#121A2D" BorderBrush="#70E1C1" BorderThickness="2" CornerRadius="14" Width="560" Height="560" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18" Margin="40,30,40,60">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Gerenciar add-ons" FontSize="28" FontWeight="SemiBold" /><Button Grid.Column="1" Content="Fechar" Click="CloseAddonManager_Click" MinHeight="42" /></Grid>
