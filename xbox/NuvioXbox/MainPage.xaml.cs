@@ -18,6 +18,7 @@ using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media.Imaging;
 
 namespace NuvioXbox
 {
@@ -48,7 +49,75 @@ namespace NuvioXbox
             _subtitleTimer.Tick += SubtitleTimer_Tick;
             Player.MediaPlayer.MediaOpened += Player_MediaOpened;
             Player.MediaPlayer.MediaFailed += Player_MediaFailed;
+            Window.Current.CoreWindow.KeyDown += CoreWindow_KeyDown;
             Loaded += MainPage_Loaded;
+        }
+
+        private void CoreWindow_KeyDown(CoreWindow sender, KeyEventArgs e)
+        {
+            HandleNavigationKey(e.VirtualKey, e);
+        }
+
+        private void Page_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            HandleNavigationKey(e.Key, e);
+        }
+
+        private void HandleNavigationKey(VirtualKey key, object eventArgs)
+        {
+            if (SearchBox != null && SearchBox.FocusState == FocusState.Keyboard &&
+                (key == VirtualKey.Left || key == VirtualKey.Right || key == VirtualKey.Enter || key == VirtualKey.Space))
+                return;
+            var handled = false;
+            if (key == VirtualKey.GamepadB || key == VirtualKey.Escape)
+            {
+                if (PlayerShell.Visibility == Visibility.Visible) ClosePlayer_Click(null, null);
+                else if (AddonManagerPanel.Visibility == Visibility.Visible) CloseAddonManager_Click(null, null);
+                else if (DetailsShell.Visibility == Visibility.Visible) CloseDetails_Click(null, null);
+                handled = true;
+            }
+            else if (DetailsShell.Visibility == Visibility.Visible)
+            {
+                if (key == VirtualKey.GamepadDPadLeft || key == VirtualKey.Left) { MoveSelection(StreamList, -1); handled = true; }
+                else if (key == VirtualKey.GamepadDPadRight || key == VirtualKey.Right) { MoveSelection(StreamList, 1); handled = true; }
+                else if (key == VirtualKey.GamepadA || key == VirtualKey.Enter || key == VirtualKey.Space)
+                {
+                    var stream = StreamList.SelectedItem as StreamEntry;
+                    if (stream != null) PlayStreamAsync(stream);
+                    handled = true;
+                }
+            }
+            else if (AddonManagerPanel.Visibility == Visibility.Visible)
+            {
+                if (key == VirtualKey.GamepadDPadUp || key == VirtualKey.Up) { MoveSelection(AddonList, -1); handled = true; }
+                else if (key == VirtualKey.GamepadDPadDown || key == VirtualKey.Down) { MoveSelection(AddonList, 1); handled = true; }
+            }
+            else if (MainShell.Visibility == Visibility.Visible)
+            {
+                if (key == VirtualKey.GamepadDPadLeft || key == VirtualKey.Left) { MoveSelection(CatalogList, -1); handled = true; }
+                else if (key == VirtualKey.GamepadDPadRight || key == VirtualKey.Right) { MoveSelection(CatalogList, 1); handled = true; }
+                else if (key == VirtualKey.GamepadA || key == VirtualKey.Enter || key == VirtualKey.Space)
+                {
+                    var item = CatalogList.SelectedItem as CatalogEntry;
+                    if (item != null) SelectCatalogAsync(item);
+                    handled = true;
+                }
+            }
+            var routed = eventArgs as KeyRoutedEventArgs;
+            if (routed != null) routed.Handled = handled;
+            var core = eventArgs as KeyEventArgs;
+            if (core != null) core.Handled = handled;
+        }
+
+        private void MoveSelection(ListView list, int delta)
+        {
+            if (list == null || list.Items.Count == 0) return;
+            var index = list.SelectedIndex < 0 ? 0 : list.SelectedIndex + delta;
+            if (index < 0) index = 0;
+            if (index >= list.Items.Count) index = list.Items.Count - 1;
+            list.SelectedIndex = index;
+            list.ScrollIntoView(list.SelectedItem);
+            list.Focus(FocusState.Keyboard);
         }
 
         private async void MainPage_Loaded(object sender, RoutedEventArgs e)
@@ -184,8 +253,9 @@ namespace NuvioXbox
         {
             try { Player.MediaPlayer.Pause(); } catch { }
             PlayerShell.Visibility = Visibility.Collapsed;
-            MainShell.Visibility = Visibility.Visible;
-            StatusText.Text = "Você voltou ao catálogo. Escolha outro episódio ou stream.";
+            DetailsShell.Visibility = _selected == null ? Visibility.Collapsed : Visibility.Visible;
+            MainShell.Visibility = _selected == null ? Visibility.Visible : Visibility.Collapsed;
+            StatusText.Text = "Você voltou aos detalhes. Escolha outro domínio ou qualidade.";
         }
 
         private async void AddAddon_Click(object sender, RoutedEventArgs e)
@@ -285,6 +355,13 @@ namespace NuvioXbox
             AddonButton.Focus(FocusState.Programmatic);
         }
 
+        private void CloseDetails_Click(object sender, RoutedEventArgs e)
+        {
+            DetailsShell.Visibility = Visibility.Collapsed;
+            MainShell.Visibility = Visibility.Visible;
+            FocusList(CatalogList, false);
+        }
+
         private void SearchBox_KeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (e.Key == VirtualKey.Enter)
@@ -297,6 +374,7 @@ namespace NuvioXbox
         private void Search_Click(object sender, RoutedEventArgs e)
         {
             _searchQuery = (SearchBox.Text ?? "").Trim();
+            SectionTitle.Text = string.IsNullOrWhiteSpace(_searchQuery) ? (_currentType == "movie" ? "Filmes" : "Séries") : "Busca: " + _searchQuery;
             RefreshCatalogs();
         }
 
@@ -453,6 +531,14 @@ namespace NuvioXbox
                             var metaId = ReadString(meta, "id", "");
                             if (string.IsNullOrWhiteSpace(metaId)) continue;
                             var metaType = ReadString(meta, "type", type);
+                            if (!string.IsNullOrWhiteSpace(_searchQuery))
+                            {
+                                var metaName = ReadString(meta, "name", "");
+                                var metaDescription = ReadString(meta, "description", "");
+                                var searchable = (metaName + " " + metaDescription + " " + metaId).ToLowerInvariant();
+                                if (searchable.IndexOf(_searchQuery.ToLowerInvariant(), StringComparison.Ordinal) < 0)
+                                    continue;
+                            }
                             if (_showFavorites && !_favorites.Contains(metaType + ":" + metaId)) continue;
                             var episodes = new List<EpisodeEntry>();
                             foreach (var videoValue in meta.GetNamedArray("videos", new JsonArray()))
@@ -533,6 +619,9 @@ namespace NuvioXbox
         {
             var isNewSelection = !object.ReferenceEquals(_selected, selected);
             _selected = selected;
+            MainShell.Visibility = Visibility.Collapsed;
+            DetailsShell.Visibility = Visibility.Visible;
+            DetailsPoster.Source = string.IsNullOrWhiteSpace(selected.Poster) ? null : new BitmapImage(new Uri(selected.Poster));
             if (selected.Type == "series" && selected.Episodes.Count == 0)
                 await PopulateEpisodesAsync(selected);
             if (isNewSelection)

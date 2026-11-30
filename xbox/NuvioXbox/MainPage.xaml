@@ -1,5 +1,4 @@
-<Page
-    x:Class="NuvioXbox.MainPage"
+<Page x:Class="NuvioXbox.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="{StaticResource PageBackgroundBrush}"
@@ -8,115 +7,26 @@
     PointerPressed="Page_PointerPressed">
     <Grid>
         <Grid x:Name="MainShell" Margin="34">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <Grid Grid.Row="0" Margin="0,0,0,18">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <TextBlock Text="NUVIO" FontSize="38" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
-                    <TextBlock Text="XBOX" FontSize="19" VerticalAlignment="Bottom" Margin="0,0,0,5" Foreground="#D5DBE8" />
-                    <TextBlock Text="Filmes e séries · pt-BR" FontSize="17" VerticalAlignment="Bottom" Margin="12,0,0,5" Foreground="#9AA7C1" />
-                </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <Button Content="Início" Click="Refresh_Click" MinWidth="100" />
-                    <Button Content="Filmes" Click="Movies_Click" MinWidth="100" />
-                    <Button Content="Séries" Click="Series_Click" MinWidth="100" />
-                    <Button x:Name="AddonButton" Content="Add-ons" Click="OpenAddonManager_Click" MinWidth="110" />
-                    <Button Content="Portal" Click="OpenPortal_Click" MinWidth="100" />
-                    <TextBox x:Name="ProfileBox" Width="130" PlaceholderText="Perfil" MinHeight="42" />
-                    <Button Content="Salvar perfil" Click="SaveProfile_Click" MinWidth="110" />
-                </StackPanel>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="12"><TextBlock Text="NUVIO" FontSize="38" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/><TextBlock Text="XBOX" FontSize="19" VerticalAlignment="Bottom" Margin="0,0,0,5" Foreground="#D5DBE8"/><TextBlock Text="Filmes e séries · pt-BR" FontSize="17" VerticalAlignment="Bottom" Margin="12,0,0,5" Foreground="#9AA7C1"/></StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7"><Button x:Name="HomeButton" Content="Início" Click="Refresh_Click" MinWidth="92"/><Button Content="Filmes" Click="Movies_Click" MinWidth="92"/><Button Content="Séries" Click="Series_Click" MinWidth="92"/><Button x:Name="AddonButton" Content="Add-ons" Click="OpenAddonManager_Click" MinWidth="105"/><Button Content="Portal" Click="OpenPortal_Click" MinWidth="92"/><TextBox x:Name="ProfileBox" Width="110" PlaceholderText="Perfil" MinHeight="42"/><Button Content="Salvar" Click="SaveProfile_Click" MinWidth="78"/></StackPanel>
             </Grid>
-
-            <Grid Grid.Row="1" Margin="0,0,0,18">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="360" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <TextBlock x:Name="SectionTitle" Text="Filmes" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Pesquisar filmes e séries" MinHeight="48" FontSize="16" KeyDown="SearchBox_KeyDown" />
-                <Button Grid.Column="2" Content="Pesquisar" Click="Search_Click" MinHeight="48" Margin="10,0,0,0" />
-            </Grid>
-
-            <Grid Grid.Row="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="350" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="150" />
-                </Grid.RowDefinitions>
-                <TextBlock x:Name="StatusText" Grid.Row="0" Text="Adicione um Stremio Addon para começar." TextWrapping="Wrap" Foreground="#B7C2D7" FontSize="15" Margin="0,0,0,8" />
-                <ListView x:Name="CatalogList" Grid.Row="1" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="Catalog_ItemClick" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                    <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListView.ItemsPanel>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Border Width="172" Height="300" Background="#151D33" CornerRadius="10" Padding="7" Margin="0,0,16,0" BorderBrush="#385276" BorderThickness="2">
-                                    <Grid>
-                                        <Grid.RowDefinitions><RowDefinition Height="230" /><RowDefinition Height="70" /></Grid.RowDefinitions>
-                                        <Border Grid.Row="0" Background="#202B46" CornerRadius="7">
-                                            <Image Source="{Binding Poster}" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                                        </Border>
-                                        <Border Grid.Row="1" Background="#E6151D33" Padding="5,4,5,3" VerticalAlignment="Stretch">
-                                            <StackPanel><TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" /><TextBlock Text="{Binding SourceName}" FontSize="11" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MaxLines="1" Margin="0,3,0,0" /></StackPanel>
-                                        </Border>
-                                    </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-
-                <Grid Grid.Row="2" Margin="0,10,0,6">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" Spacing="12">
-                        <TextBlock x:Name="SelectedTitle" Text="Selecione um título" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <Button Content="♡ Favorito" Click="Favorite_Click" MinHeight="40" />
-                    </StackPanel>
-                    <ComboBox x:Name="EpisodeBox" Grid.Column="1" Width="270" PlaceholderText="Escolha o episódio" Visibility="Collapsed" />
-                    <Button x:Name="LoadEpisodeButton" Grid.Column="2" Content="Carregar episódio" Click="LoadEpisode_Click" MinHeight="40" Margin="8,0,0,0" Visibility="Collapsed" />
-                </Grid>
-                <Grid Grid.Row="3">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock x:Name="SelectedDescription" Text="Os streams aparecerão quando você selecionar um título." FontSize="14" Foreground="#AAB5CA" TextWrapping="Wrap" Margin="0,0,0,7" MaxLines="2" />
-                        <ListView x:Name="StreamList" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="Stream_ItemClick" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                            <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListView.ItemsPanel>
-                            <ListView.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Width="250" Height="96" Background="#202B46" CornerRadius="9" Padding="10" Margin="0,0,10,0" BorderBrush="#385276" BorderThickness="2">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" MaxLines="2" />
-                                                <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="#B9C6DA" TextWrapping="Wrap" MaxLines="2" Margin="0,4,0,0" />
-                                            </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </StackPanel>
-                    <TextBlock Grid.Column="1" Text="Selecione um stream para abrir o player." Foreground="#8996AE" VerticalAlignment="Center" Margin="20,0,0,0" />
-                </Grid>
-            </Grid>
-            <TextBlock Grid.Row="3" Text="Use a busca para localizar títulos nos catálogos. Add-ons de stream podem não oferecer cartazes; streams magnet/torrent, DRM e codecs incompatíveis não podem ser reproduzidos pelo player UWP." FontSize="12" Foreground="#8996AE" TextWrapping="Wrap" Margin="0,14,0,0" />
+            <Grid Grid.Row="1" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="390"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="SectionTitle" Text="Filmes" FontSize="30" FontWeight="SemiBold" VerticalAlignment="Center"/><TextBox x:Name="SearchBox" Grid.Column="1" PlaceholderText="Pesquisar título exato" MinHeight="48" FontSize="17" KeyDown="SearchBox_KeyDown"/><Button Grid.Column="2" Content="Pesquisar" Click="Search_Click" MinHeight="48" Margin="10,0,0,0"/></Grid>
+            <Grid Grid.Row="2"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock x:Name="StatusText" Grid.Row="0" Text="Use ←/→ no controle e pressione A para escolher." TextWrapping="Wrap" Foreground="#B7C2D7" FontSize="15" Margin="0,0,0,10"/><ListView x:Name="CatalogList" Grid.Row="1" IsTabStop="True" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="Catalog_ItemClick" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"><ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListView.ItemsPanel><ListView.ItemTemplate><DataTemplate><Border Width="180" Height="330" Background="#151D33" CornerRadius="10" Padding="7" Margin="0,0,18,0" BorderBrush="#385276" BorderThickness="2"><Grid><Grid.RowDefinitions><RowDefinition Height="250"/><RowDefinition Height="80"/></Grid.RowDefinitions><Border Grid.Row="0" Background="#202B46" CornerRadius="7"><Image Source="{Binding Poster}" Stretch="UniformToFill"/></Border><Border Grid.Row="1" Background="#E6151D33" Padding="6,5"><StackPanel><TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"/><TextBlock Text="{Binding SourceName}" FontSize="11" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" MaxLines="1" Margin="0,3,0,0"/></StackPanel></Border></Grid></Border></DataTemplate></ListView.ItemTemplate></ListView></Grid>
+            <TextBlock Grid.Row="3" Text="Catálogo: ←/→ para mover · A/Enter para abrir · B/Esc para voltar. A busca só mostra resultados que correspondem ao texto informado." FontSize="13" Foreground="#8996AE" TextWrapping="Wrap" Margin="0,12,0,0"/>
         </Grid>
 
-        <Border x:Name="AddonManagerPanel" Visibility="Collapsed" Background="#121A2D" BorderBrush="#70E1C1" BorderThickness="2" CornerRadius="14" Width="560" Height="560" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="18" Margin="40,30,40,60">
-            <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock Text="Gerenciar add-ons" FontSize="28" FontWeight="SemiBold" /><Button Grid.Column="1" Content="Fechar" Click="CloseAddonManager_Click" MinHeight="42" /></Grid>
-                <TextBlock Grid.Row="1" Text="Use manifestos HTTPS de Stremio Addons. Plugins Nuvio Only não são executáveis neste port." TextWrapping="Wrap" Foreground="#AAB5CA" Margin="0,12,0,12" />
-                <ListView x:Name="AddonList" Grid.Row="2" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Addon_ItemClick" ScrollViewer.VerticalScrollBarVisibility="Auto">
-                    <ListView.ItemTemplate><DataTemplate><Border Padding="10" Margin="0,3" Background="#202B46" CornerRadius="8"><StackPanel><TextBlock Text="{Binding Name}" FontSize="17" FontWeight="SemiBold" /><TextBlock Text="{Binding CatalogCount}" Foreground="{StaticResource AccentBrush}" /><TextBlock Text="{Binding ManifestUrl}" FontSize="11" Foreground="#AAB5CA" TextWrapping="Wrap" /></StackPanel></Border></DataTemplate></ListView.ItemTemplate>
-                </ListView>
-                <StackPanel Grid.Row="3" Spacing="7" Margin="0,12,0,0"><TextBox x:Name="ManifestUrlBox" PlaceholderText="Cole URL manifest.json" MinHeight="46" /><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="Adicionar" Click="AddAddon_Click" MinHeight="44" /><Button Content="Importar .txt" Click="ImportAddonFile_Click" MinHeight="44" /><Button Content="Remover" Click="RemoveAddon_Click" MinHeight="44" /><Button Content="Abrir diretório" Click="OpenAddonLibrary_Click" MinHeight="44" /></StackPanel></StackPanel>
-            </Grid>
-        </Border>
-
-        <Grid x:Name="PlayerShell" Visibility="Collapsed" Background="#05070D">
-            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="28,22"><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><TextBlock x:Name="PlayerTitle" Text="Reprodução" FontSize="25" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center" /><Button Grid.Column="1" Content="← Voltar ao catálogo" Click="ClosePlayer_Click" MinHeight="48" /></Grid>
-            <Grid Grid.Row="1" Background="Black"><MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Stretch="Uniform" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" /><Border x:Name="SubtitlePanel" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="#CC000000" Padding="16" Margin="40,8,40,65" Visibility="Collapsed" IsHitTestVisible="False"><TextBlock x:Name="SubtitleOverlay" Text="" FontSize="25" Foreground="White" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="150" /></Border></Grid>
-            <StackPanel Grid.Row="2" Background="#111827" Padding="20" Spacing="8"><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="−10s" Click="BackTen_Click" MinHeight="44" /><Button Content="▶ Reproduzir" Click="Play_Click" MinHeight="44" /><Button Content="Ⅱ Pausar" Click="Pause_Click" MinHeight="44" /><Button Content="+10s" Click="ForwardTen_Click" MinHeight="44" /><Button Content="Legenda" Click="SubtitleSettings_Click" MinHeight="44" /><Button Content="A−" Click="SubtitleSmaller_Click" MinHeight="44" /><Button Content="A+" Click="SubtitleLarger_Click" MinHeight="44" /></StackPanel><TextBlock x:Name="PlayerHint" Text="Carregando vídeo…" Foreground="#AAB5CA" TextWrapping="Wrap" /></StackPanel>
+        <Grid x:Name="DetailsShell" Visibility="Collapsed" Background="#0B1020" Padding="44">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid Grid.Row="0" Margin="0,0,0,18"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Detalhes" FontSize="30" FontWeight="SemiBold"/><Button x:Name="DetailsBackButton" Grid.Column="1" Content="← Voltar ao catálogo" Click="CloseDetails_Click" MinHeight="48" MinWidth="190"/></Grid>
+            <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="270"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="250" Height="370" Background="#202B46" CornerRadius="10" Padding="7"><Image x:Name="DetailsPoster" Source="{Binding Poster}" Stretch="UniformToFill"/></Border><StackPanel Grid.Column="1" Margin="30,0,0,0" Spacing="12"><TextBlock x:Name="SelectedTitle" Text="Título" FontSize="34" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock x:Name="SelectedDescription" Text="Descrição" FontSize="18" Foreground="#B7C2D7" TextWrapping="Wrap" MaxLines="7"/><StackPanel Orientation="Horizontal" Spacing="10"><Button Content="♡ Favorito" Click="Favorite_Click" MinHeight="48"/><ComboBox x:Name="EpisodeBox" Width="300" PlaceholderText="Escolha o episódio" Visibility="Collapsed" MinHeight="48"/><Button x:Name="LoadEpisodeButton" Content="Carregar episódio" Click="LoadEpisode_Click" MinHeight="48" Visibility="Collapsed"/></StackPanel><TextBlock Text="Streams disponíveis — escolha a qualidade, idioma ou domínio:" FontSize="17" Foreground="{StaticResource AccentBrush}" Margin="0,15,0,0"/><TextBlock Text="Use ←/→ no controle para escolher um card e pressione A para reproduzir." FontSize="15" Foreground="#AAB5CA" TextWrapping="Wrap"/></StackPanel></Grid>
+            <ListView x:Name="StreamList" Grid.Row="2" IsTabStop="True" IsItemClickEnabled="True" SelectionMode="Single" ItemClick="Stream_ItemClick" Height="125" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"><ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListView.ItemsPanel><ListView.ItemTemplate><DataTemplate><Border Width="270" Height="105" Background="#202B46" CornerRadius="10" Padding="12" Margin="0,0,12,0" BorderBrush="#385276" BorderThickness="2"><StackPanel><TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap" MaxLines="2"/><TextBlock Text="{Binding Detail}" FontSize="13" Foreground="#B9C6DA" TextWrapping="Wrap" MaxLines="2" Margin="0,5,0,0"/></StackPanel></Border></DataTemplate></ListView.ItemTemplate></ListView>
         </Grid>
+
+        <Grid x:Name="AddonManagerPanel" Visibility="Collapsed" Background="#E60B1020" Padding="45"><Border Background="#121A2D" BorderBrush="#70E1C1" BorderThickness="2" CornerRadius="14" Width="760" Height="570" MaxWidth="900" MaxHeight="650" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="22"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Add-ons instalados" FontSize="30" FontWeight="SemiBold"/><Button Grid.Column="1" Content="Fechar" Click="CloseAddonManager_Click" MinHeight="46" MinWidth="100"/></Grid><TextBlock Grid.Row="1" Text="Selecione um add-on com o D-pad ou adicione um manifesto HTTPS. Esta tela ocupa a área inteira para não sair da TV." TextWrapping="Wrap" Foreground="#AAB5CA" Margin="0,12,0,12"/><ListView x:Name="AddonList" Grid.Row="2" IsTabStop="True" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="Addon_ItemClick" ScrollViewer.VerticalScrollBarVisibility="Auto"><ListView.ItemTemplate><DataTemplate><Border Padding="10" Margin="0,3" Background="#202B46" CornerRadius="8"><StackPanel><TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold"/><TextBlock Text="{Binding CatalogCount}" Foreground="{StaticResource AccentBrush}"/><TextBlock Text="{Binding ManifestUrl}" FontSize="11" Foreground="#AAB5CA" TextWrapping="Wrap" MaxLines="2"/></StackPanel></Border></DataTemplate></ListView.ItemTemplate></ListView><Grid Grid.Row="3" Margin="0,12,0,0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><TextBox x:Name="ManifestUrlBox" Grid.Row="0" PlaceholderText="Cole URL manifest.json" MinHeight="46"/><StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0"><Button Content="Adicionar" Click="AddAddon_Click" MinHeight="44" MinWidth="115"/><Button Content="Importar .txt" Click="ImportAddonFile_Click" MinHeight="44" MinWidth="125"/><Button Content="Remover" Click="RemoveAddon_Click" MinHeight="44" MinWidth="105"/><Button Content="Diretório" Click="OpenAddonLibrary_Click" MinHeight="44" MinWidth="105"/></StackPanel></Grid></Grid></Border></Grid>
+
+        <Grid x:Name="PlayerShell" Visibility="Collapsed" Background="#05070D"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions><Grid Grid.Row="0" Margin="28,22"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="PlayerTitle" Text="Reprodução" FontSize="25" FontWeight="SemiBold" Foreground="White"/><Button Grid.Column="1" Content="← Voltar" Click="ClosePlayer_Click" MinHeight="48"/></Grid><Grid Grid.Row="1" Background="Black"><MediaPlayerElement x:Name="Player" AreTransportControlsEnabled="True" AutoPlay="True" Stretch="Uniform"/><Border x:Name="SubtitlePanel" VerticalAlignment="Bottom" Background="#CC000000" Padding="16" Margin="40,8,40,65" Visibility="Collapsed"><TextBlock x:Name="SubtitleOverlay" Text="" FontSize="25" Foreground="White" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="150"/></Border></Grid><StackPanel Grid.Row="2" Background="#111827" Padding="20" Spacing="8"><StackPanel Orientation="Horizontal" Spacing="8"><Button Content="−10s" Click="BackTen_Click" MinHeight="44"/><Button Content="▶ Reproduzir" Click="Play_Click" MinHeight="44"/><Button Content="Ⅱ Pausar" Click="Pause_Click" MinHeight="44"/><Button Content="+10s" Click="ForwardTen_Click" MinHeight="44"/><Button Content="Legenda" Click="SubtitleSettings_Click" MinHeight="44"/><Button Content="A−" Click="SubtitleSmaller_Click" MinHeight="44"/><Button Content="A+" Click="SubtitleLarger_Click" MinHeight="44"/></StackPanel><TextBlock x:Name="PlayerHint" Text="Carregando vídeo…" Foreground="#AAB5CA" TextWrapping="Wrap"/></StackPanel></Grid>
     </Grid>
 </Page>
