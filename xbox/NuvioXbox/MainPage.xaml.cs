@@ -13,6 +13,7 @@ using Windows.Networking;
 using Windows.Networking.Connectivity;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.System;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -32,6 +33,7 @@ namespace NuvioXbox
         private string _currentType = "movie";
         private string _profile = "Local";
         private bool _showFavorites;
+        private string _searchQuery = "";
         private CatalogEntry _selected;
         private string _selectedEpisodeId;
         private LocalPortal _portal;
@@ -266,7 +268,32 @@ namespace NuvioXbox
         private void Favorites_Click(object sender, RoutedEventArgs e)
         {
             _showFavorites = !_showFavorites;
-            CatalogHint.Text = _showFavorites ? "Favoritos" : "Cartazes";
+            SectionTitle.Text = _showFavorites ? "Favoritos" : (_currentType == "movie" ? "Filmes" : "Séries");
+            RefreshCatalogs();
+        }
+
+        private void OpenAddonManager_Click(object sender, RoutedEventArgs e)
+        {
+            AddonManagerPanel.Visibility = Visibility.Visible;
+        }
+
+        private void CloseAddonManager_Click(object sender, RoutedEventArgs e)
+        {
+            AddonManagerPanel.Visibility = Visibility.Collapsed;
+        }
+
+        private void SearchBox_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == VirtualKey.Enter)
+            {
+                Search_Click(sender, e);
+                e.Handled = true;
+            }
+        }
+
+        private void Search_Click(object sender, RoutedEventArgs e)
+        {
+            _searchQuery = (SearchBox.Text ?? "").Trim();
             RefreshCatalogs();
         }
 
@@ -411,6 +438,8 @@ namespace NuvioXbox
                         var id = ReadString(item, "id", "");
                         if (type != _currentType || string.IsNullOrWhiteSpace(id)) continue;
                         var endpoint = BuildEndpoint(addon.ManifestUrl, "catalog/" + Uri.EscapeDataString(type) + "/" + Uri.EscapeDataString(id) + ".json");
+                        if (!string.IsNullOrWhiteSpace(_searchQuery))
+                            endpoint = new Uri(endpoint.ToString() + "?search=" + Uri.EscapeDataString(_searchQuery));
                         var responseText = await Client.GetStringAsync(endpoint);
                         var response = JsonObject.Parse(responseText);
                         var metas = response.GetNamedArray("metas", new JsonArray());
