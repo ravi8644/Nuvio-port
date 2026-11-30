@@ -180,6 +180,11 @@ namespace NuvioXbox
 
         private void Page_PointerMoved(object sender, PointerRoutedEventArgs e)
         {
+            if (PlayerShell.Visibility == Visibility.Visible)
+            {
+                Window.Current.CoreWindow.PointerCursor = null;
+                return;
+            }
             var control = e.OriginalSource as Control;
             if (control != null && control.IsTabStop)
                 control.Focus(FocusState.Pointer);
@@ -187,6 +192,11 @@ namespace NuvioXbox
 
         private void Page_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
+            if (PlayerShell.Visibility == Visibility.Visible)
+            {
+                Window.Current.CoreWindow.PointerCursor = null;
+                return;
+            }
             var control = e.OriginalSource as Control;
             if (control != null && control.IsTabStop)
                 control.Focus(FocusState.Pointer);
@@ -253,6 +263,7 @@ namespace NuvioXbox
         {
             try { Player.MediaPlayer.Pause(); } catch { }
             PlayerShell.Visibility = Visibility.Collapsed;
+            Window.Current.CoreWindow.PointerCursor = new CoreCursor(CoreCursorType.Arrow, 0);
             DetailsShell.Visibility = _selected == null ? Visibility.Collapsed : Visibility.Visible;
             MainShell.Visibility = _selected == null ? Visibility.Visible : Visibility.Collapsed;
             StatusText.Text = "Você voltou aos detalhes. Escolha outro domínio ou qualidade.";
@@ -743,6 +754,7 @@ namespace NuvioXbox
                 PlayerTitle.Text = _selected == null ? selected.Name : _selected.Name + " · " + selected.Name;
                 MainShell.Visibility = Visibility.Collapsed;
                 PlayerShell.Visibility = Visibility.Visible;
+                Window.Current.CoreWindow.PointerCursor = null;
                 Player.Source = MediaSource.CreateFromUri(new Uri(selected.Url));
                 PlayerHint.Text = "Carregando vídeo…";
                 Player.MediaPlayer.Play();
